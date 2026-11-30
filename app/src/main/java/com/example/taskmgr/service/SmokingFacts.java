@@ -2,6 +2,7 @@ package com.example.taskmgr.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class SmokingFacts {
 
@@ -58,12 +59,29 @@ public final class SmokingFacts {
                 "Ваше среднее — " + s.avgPerDay + " сигарет в день. Это устойчивая ежедневная нагрузка."));
         }
 
+        if (s.hasPricing() && s.daysWithout > 0 && s.savedSinceLast >= 1) {
+            facts.add(new Fact("Сэкономленные деньги",
+                "За " + s.daysWithout + " дн. без сигарет вы не потратили около "
+                    + rub(s.savedSinceLast) + "."));
+        }
+
+        if (s.peakHour >= 0 && s.peakHourCount >= 5) {
+            facts.add(new Fact("Пик курения",
+                "Чаще всего вы курите около "
+                    + String.format(Locale.getDefault(), "%02d:00", s.peakHour)
+                    + " — в этот час выкурено " + s.peakHourCount + " сигарет."));
+        }
+
         if (facts.isEmpty() && s.hasData()) {
             facts.add(new Fact("Учёт начат",
                 "Данных пока мало. Добавляйте выкуренные сигареты, и здесь появятся факты о прогрессе."));
         }
 
         return facts;
+    }
+
+    private static String rub(double value) {
+        return String.format(Locale.getDefault(), "%,.0f ₽", value);
     }
 
     public record Fact(String title, String body) {

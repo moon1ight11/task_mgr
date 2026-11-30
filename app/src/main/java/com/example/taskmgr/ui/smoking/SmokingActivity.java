@@ -23,6 +23,7 @@ import com.example.taskmgr.service.SmokingStats;
 import com.example.taskmgr.util.DbExecutor;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -41,8 +42,10 @@ public class SmokingActivity extends AppCompatActivity {
     private TextView tvAvg;
     private LinearLayout factsContainer;
     private TextView factsEmpty;
+    private LinearLayout advancedContainer;
     private LinearLayout historyContainer;
     private TextView historyEmpty;
+    private SmokingStats lastStats;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,12 +70,14 @@ public class SmokingActivity extends AppCompatActivity {
         tvAvg = findViewById(R.id.tv_avg);
         factsContainer = findViewById(R.id.facts_container);
         factsEmpty = findViewById(R.id.facts_empty);
+        advancedContainer = findViewById(R.id.advanced_container);
         historyContainer = findViewById(R.id.history_container);
         historyEmpty = findViewById(R.id.history_empty);
 
         findViewById(R.id.btn_smoke_now).setOnClickListener(v ->
             addEntry(1, System.currentTimeMillis()));
         findViewById(R.id.btn_add_entry).setOnClickListener(v -> showAddDialog());
+        findViewById(R.id.btn_smoking_settings).setOnClickListener(v -> showSettingsDialog());
 
         load();
     }
@@ -97,7 +102,9 @@ public class SmokingActivity extends AppCompatActivity {
             () -> new LoadData(dao.getStats(), dao.getRecent(50)),
             data -> {
                 if (data == null) return;
+                lastStats = data.stats;
                 bindStats(data.stats);
+                bindAdvanced(data.stats);
                 bindFacts(data.stats);
                 bindHistory(data.entries);
             });
@@ -117,6 +124,87 @@ public class SmokingActivity extends AppCompatActivity {
         } else {
             tvLastSmoked.setText("Записей пока нет");
         }
+    }
+
+    private void bindAdvanced(SmokingStats stats) {
+        advancedContainer.removeAllViews();
+        List<StatRow> rows = buildAdvancedRows(stats);
+        for (int i = 0; i < rows.size(); i++) {
+            StatRow row = rows.get(i);
+            View item = getLayoutInflater()
+                .inflate(R.layout.item_smoking_stat, advancedContainer, false);
+            TextView label = item.findViewById(R.id.stat_label);
+            TextView value = item.findViewById(R.id.stat_value);
+            label.setText(row.label());
+            value.setText(row.value());
+            value.setTextColor(getColor(row.colorRes()));
+            advancedContainer.addView(item);
+
+            if (i < rows.size() - 1) {
+                View divider = new View(this);
+                divider.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp()));
+                divider.setBackgroundColor(getColor(R.color.divider));
+                advancedContainer.addView(divider);
+            }
+        }
+    }
+
+    private List<StatRow> buildAdvancedRows(SmokingStats stats) {
+        List<StatRow> rows = new ArrayList<>();
+
+        boolean priced = stats.hasPricing();
+        rows.add(new StatRow("Цена пачки",
+            priced ? money(stats.packPrice) + " · " + stats.packSize + " шт." : "не задана",
+            priced ? R.color.text_primary : R.color.amber));
+
+        if (priced) {
+            rows.add(new StatRow("Цена одной сигареты", money(stats.costPerCigarette),
+                R.color.text_primary));
+            rows.add(new StatRow("Потрачено всего", money(stats.spentTotal), R.color.raspberry));
+            rows.add(new StatRow("Потрачено сегодня", money(stats.spentToday), R.color.raspberry));
+            rows.add(new StatRow("Потрачено за неделю", money(stats.spentWeek), R.color.raspberry));
+            rows.add(new StatRow("Потрачено за месяц", money(stats.spentMonth), R.color.raspberry));
+            rows.add(new StatRow("Сэкономлено с последней сигареты",
+                money(stats.savedSinceLast), R.color.neon_green));
+            rows.add(new StatRow("Прогноз расходов за год",
+                money(stats.projectedYearCost), R.color.amber));
+        } else {
+            rows.add(new StatRow("Деньги",
+                "Укажите цену пачки в настройках", R.color.text_tertiary));
+        }
+
+        if (!stats.hasData()) {
+            rows.add(new StatRow("Расширенная статистика",
+                "Появится после первых записей", R.color.text_tertiary));
+            return rows;
+        }
+
+        int[] topHours = topHours(stats.byHour, 3);
+        String[] hourTitles = {"Пиковый час", "Второй по активности час", "Третий по активности час"};
+        for (int i = 0; i < topHours.length; i++) {
+            int hour = topHours[i];
+            if (hour < 0 || stats.byHour[hour] <= 0) continue;
+            rows.add(new StatRow(hourTitles[i],
+                hourRange(hour) + " · " + stats.byHour[hour] + " шт.", R.color.neon_green));
+        }
+
+        if (stats.peakWeekday >= 0) {
+            rows.add(new StatRow("Активный день недели",
+                weekdayName(stats.peakWeekday) + " · " + stats.peakWeekdayCount + " шт.",
+                R.color.neon_green));
+        }
+
+        rows.add(new StatRow("Самый долгий перерыв",
+            daysText(stats.longestStreakDays), R.color.neon_green));
+        rows.add(new StatRow("Максимум за день", stats.maxPerDay + " шт.", R.color.text_primary));
+        rows.add(new StatRow("Средняя запись",
+            String.format(Locale.getDefault(), "%.1f шт.", stats.avgPerEntry),
+            R.color.text_primary));
+        rows.add(new StatRow("Период учёта", daysText(stats.trackedDays), R.color.text_primary));
+        rows.add(new StatRow("Записей", String.valueOf(stats.entriesCount), R.color.text_primary));
+
+        return rows;
     }
 
     private void bindFacts(SmokingStats stats) {
@@ -256,6 +344,95 @@ public class SmokingActivity extends AppCompatActivity {
             .show();
     }
 
+    private void showSettingsDialog() {
+        View view = getLayoutInflater().inflate(R.layout.dialog_smoking_settings, null);
+        EditText inputPrice = view.findViewById(R.id.input_pack_price);
+        EditText inputSize = view.findViewById(R.id.input_pack_size);
+
+        double price = lastStats != null ? lastStats.packPrice : 0;
+        int size = lastStats != null ? lastStats.packSize : 20;
+        if (price > 0) inputPrice.setText(trimNumber(price));
+        inputSize.setText(String.valueOf(size));
+
+        new AlertDialog.Builder(this)
+            .setTitle("Параметры пачки")
+            .setView(view)
+            .setPositiveButton("Сохранить", (d, w) -> {
+                double newPrice = Math.max(0, parseDouble(inputPrice.getText().toString(), 0));
+                int newSize = (int) parseDouble(inputSize.getText().toString(), 20);
+                if (newSize <= 0) newSize = 20;
+                final int finalSize = newSize;
+                DbExecutor.runVoid(() -> dao.setPackSettings(newPrice, finalSize), this::load);
+            })
+            .setNegativeButton("Отмена", null)
+            .show();
+    }
+
+    private double parseDouble(String raw, double fallback) {
+        if (raw == null) return fallback;
+        String text = raw.trim().replace(',', '.');
+        if (text.isEmpty()) return fallback;
+        try {
+            return Double.parseDouble(text);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private String trimNumber(double value) {
+        if (value == Math.rint(value)) return String.valueOf((long) value);
+        return String.format(Locale.getDefault(), "%.2f", value);
+    }
+
+    private String money(double value) {
+        if (Math.abs(value) >= 100) {
+            return String.format(Locale.getDefault(), "%,.0f ₽", value);
+        }
+        return String.format(Locale.getDefault(), "%.2f ₽", value);
+    }
+
+    private String hourRange(int hour) {
+        return String.format(Locale.getDefault(), "%02d:00–%02d:00", hour, (hour + 1) % 24);
+    }
+
+    private String weekdayName(int index) {
+        String[] names = {"Понедельник", "Вторник", "Среда", "Четверг",
+            "Пятница", "Суббота", "Воскресенье"};
+        return index >= 0 && index < names.length ? names[index] : "—";
+    }
+
+    private String daysText(int days) {
+        return days + " " + daysWord(days);
+    }
+
+    private String daysWord(int days) {
+        int mod100 = days % 100;
+        int mod10 = days % 10;
+        if (mod100 >= 11 && mod100 <= 14) return "дней";
+        if (mod10 == 1) return "день";
+        if (mod10 >= 2 && mod10 <= 4) return "дня";
+        return "дней";
+    }
+
+    private int[] topHours(int[] byHour, int count) {
+        int[] result = new int[count];
+        boolean[] used = new boolean[24];
+        for (int k = 0; k < count; k++) {
+            int best = -1;
+            int bestValue = 0;
+            for (int h = 0; h < 24; h++) {
+                if (used[h]) continue;
+                if (byHour[h] > bestValue) {
+                    bestValue = byHour[h];
+                    best = h;
+                }
+            }
+            result[k] = best;
+            if (best >= 0) used[best] = true;
+        }
+        return result;
+    }
+
     private String daysLabel(int days) {
         int mod100 = days % 100;
         int mod10 = days % 10;
@@ -270,5 +447,8 @@ public class SmokingActivity extends AppCompatActivity {
     }
 
     private record LoadData(SmokingStats stats, List<SmokingEntry> entries) {
+    }
+
+    private record StatRow(String label, String value, int colorRes) {
     }
 }

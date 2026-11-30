@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.os.Build;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -109,7 +110,20 @@ public final class NotificationSettingsDialog {
         view.findViewById(R.id.btn_check_updates).setOnClickListener(v ->
             checkUpdates(activity));
 
-        new AlertDialog.Builder(activity).setTitle("Уведомления").setView(view).setPositiveButton("Сохранить", (d, w) -> {
+        TextView tvVersion = new TextView(activity);
+        tvVersion.setText("Версия " + com.example.taskmgr.BuildConfig.VERSION_NAME);
+        int padH = Math.round(20 * activity.getResources().getDisplayMetrics().density);
+        int padV = Math.round(8 * activity.getResources().getDisplayMetrics().density);
+        tvVersion.setPadding(padH, padV, padH, padV);
+        tvVersion.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
+        tvVersion.setTextColor(ContextCompat.getColor(activity, R.color.text_secondary));
+
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.addView(view);
+        container.addView(tvVersion);
+
+        new AlertDialog.Builder(activity).setTitle("Уведомления").setView(container).setPositiveButton("Сохранить", (d, w) -> {
             dao.put(AppSettingsDao.KEY_NOTIF_EVENING_ENABLED, swEvening.isChecked() ? "1" : "0");
             dao.put(AppSettingsDao.KEY_NOTIF_MORNING_ENABLED, swMorning.isChecked() ? "1" : "0");
             dao.put(AppSettingsDao.KEY_NOTIF_EVENING_HOUR, String.valueOf(ev[0]));

@@ -157,6 +157,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="Добавить запись" />
+
+          <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_smoking_settings"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Цена пачки и настройки" />
         </LinearLayout>
       </com.google.android.material.card.MaterialCardView>
 
@@ -204,6 +212,35 @@
             android:textSize="14sp"
             android:visibility="gone" />
         </LinearLayout>
+      </com.google.android.material.card.MaterialCardView>
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="4dp"
+        android:text="Расширенная статистика"
+        android:textAllCaps="true"
+        android:textColor="@color/text_tertiary"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.08" />
+
+      <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.TaskMGR.Card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+          android:id="@+id/advanced_container"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical"
+          android:paddingStart="16dp"
+          android:paddingEnd="16dp"
+          android:paddingTop="6dp"
+          android:paddingBottom="6dp" />
       </com.google.android.material.card.MaterialCardView>
 
       <TextView

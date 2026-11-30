@@ -52,8 +52,8 @@ public final class MainPlatesCatalog {
             MainPlate.Kind.ACTIVITY, null, SubscriptionsActivity.class, true, false));
         add(build("finance", "Финансы", R.drawable.ic_plate_finance,
             MainPlate.Kind.ACTIVITY, null, FinanceActivity.class, true, false));
-        add(build("smoking", "Курение", R.drawable.ic_plate_smoking,
-            MainPlate.Kind.ACTIVITY, null, SmokingActivity.class, false, false));
+        add(build("smoking", "Отказ от курения", R.drawable.ic_plate_smoking,
+            MainPlate.Kind.ACTIVITY, null, SmokingActivity.class, true, false));
     }
 
     private MainPlatesCatalog() {

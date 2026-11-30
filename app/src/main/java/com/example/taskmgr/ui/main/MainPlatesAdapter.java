@@ -69,6 +69,8 @@ public class MainPlatesAdapter extends RecyclerView.Adapter<MainPlatesAdapter.VH
             h.root.setBackgroundResource(R.drawable.bg_plate_private);
         } else if ("stats".equals(p.key)) {
             h.root.setBackgroundResource(R.drawable.bg_plate_stats);
+        } else if ("smoking".equals(p.key)) {
+            h.root.setBackgroundResource(R.drawable.bg_plate_smoking);
         } else {
             h.root.setBackgroundResource(R.drawable.bg_plate);
         }
